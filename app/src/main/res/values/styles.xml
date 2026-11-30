@@ -1,0 +1,13 @@
+
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme"
+        parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="colorPrimary">#795438</item>
+        <item name="colorPrimaryDark">#302319</item>
+        <item name="colorAccent">#A67C52</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="android:statusBarColor">#302319</item>
+        <item name="android:navigationBarColor">#302319</item>
+    </style>
+</resources>
