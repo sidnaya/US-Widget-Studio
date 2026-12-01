@@ -1,5 +1,5 @@
 
-name: Build US Android APK
+name: Build Us Android APK
 
 on:
   workflow_dispatch:
@@ -29,10 +29,13 @@ jobs:
       - name: Build APK
         run: gradle assembleDebug --stacktrace
 
-      - name: Upload US APK
+      - name: Rename APK
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk "app/build/outputs/apk/debug/Us 💕.apk"
+
+      - name: Upload Us APK
         uses: actions/upload-artifact@v4
         with:
-          name: US-Android-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: Us-Android-APK
+          path: "app/build/outputs/apk/debug/Us 💕.apk"
           if-no-files-found: error
-
