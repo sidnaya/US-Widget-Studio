@@ -1,0 +1,43 @@
+
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center_vertical"
+    android:padding="20dp"
+    android:background="@drawable/widget_background">
+
+    <TextView
+        android:id="@+id/widget_brand"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="US TOGETHER"
+        android:textColor="#D9C5AC"
+        android:textSize="11sp"
+        android:textStyle="bold"
+        android:letterSpacing="0.16" />
+
+    <TextClock
+        android:id="@+id/widget_clock"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:format12Hour="hh:mm a"
+        android:format24Hour="HH:mm"
+        android:textColor="#FFFFFF"
+        android:textSize="42sp"
+        android:textStyle="bold"
+        android:fontFamily="sans"
+        android:gravity="start"
+        android:includeFontPadding="false" />
+
+    <TextView
+        android:id="@+id/widget_date"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Monday, 01 December"
+        android:textColor="#E5D5C4"
+        android:textSize="13sp"
+        android:layout_marginTop="7dp" />
+
+</LinearLayout>
