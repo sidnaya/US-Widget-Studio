@@ -6,6 +6,22 @@
         android:label="US Together"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:usesCleartextTraffic="true">
+        
+        <receiver
+            android:name=".USClockWidgetProvider"
+            android:label="US Premium Clock"
+            android:exported="true">
+        
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+        
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/us_clock_widget_info" />
+
+        </receiver>
+
 
         <activity
             android:name=".MainActivity"
