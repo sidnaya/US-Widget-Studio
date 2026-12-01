@@ -3,7 +3,7 @@
 
     <application
         android:allowBackup="true"
-        android:label="US Together"
+        android:label="Us 💕"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:usesCleartextTraffic="true">
         
