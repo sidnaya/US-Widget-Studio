@@ -203,6 +203,10 @@ public class MainActivity extends Activity {
             Color.rgb(224, 205, 185), false
         );
 
+        dateText.setTypeface(fontMedium);
+
+        clockText.setTypeface(fontExtraBold);
+
         clockCard.addView(dateText);
 
         root.addView(clockCard);
@@ -291,6 +295,8 @@ public class MainActivity extends Activity {
         counterText = text(
             String.valueOf(count), 38, brown, true
         );
+
+        counterText.setTypeface(fontExtraBold);
         counterText.setGravity(Gravity.CENTER);
 
         counterCard.addView(counterText,
