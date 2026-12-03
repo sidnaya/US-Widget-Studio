@@ -1,4 +1,5 @@
 
+<?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -16,6 +17,7 @@
         android:textColor="#D9C5AC"
         android:textSize="11sp"
         android:textStyle="bold"
+        android:fontFamily="@font/manrope_semibold"
         android:letterSpacing="0.16" />
 
     <TextClock
@@ -27,7 +29,7 @@
         android:textColor="#FFFFFF"
         android:textSize="42sp"
         android:textStyle="bold"
-        android:fontFamily="sans"
+        android:fontFamily="@font/manrope_extrabold"
         android:gravity="start"
         android:includeFontPadding="false" />
 
@@ -38,6 +40,7 @@
         android:text="Monday, 01 December"
         android:textColor="#E5D5C4"
         android:textSize="13sp"
+        android:fontFamily="@font/manrope_medium"
         android:layout_marginTop="7dp" />
 
 </LinearLayout>
