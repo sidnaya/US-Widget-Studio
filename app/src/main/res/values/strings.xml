@@ -1,4 +1,5 @@
 <resources>
     <string name="app_name">Us 💕</string>
     <string name="clock_description">Us Premium Clock</string>
+    <string name="countdown_widget_description">US Together Countdown Widget</string>
 </resources>
