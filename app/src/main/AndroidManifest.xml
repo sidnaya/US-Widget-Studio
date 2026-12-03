@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-<uses-permission android:name="android.permission.INTERNET" />
+
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:allowBackup="true"
@@ -8,23 +9,24 @@
         android:icon="@mipmap/ic_launcher"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:usesCleartextTraffic="true">
-        
+
+        <!-- Premium Clock Widget -->
         <receiver
             android:name=".USClockWidgetProvider"
             android:label="US Premium Clock"
             android:exported="true">
-        
+
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
-        
+
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/us_clock_widget_info" />
 
         </receiver>
 
-
+        <!-- Main Dashboard -->
         <activity
             android:name=".MainActivity"
             android:exported="true">
@@ -35,6 +37,11 @@
             </intent-filter>
 
         </activity>
+
+        <!-- Countdown Manager -->
+        <activity
+            android:name=".CountdownActivity"
+            android:exported="false" />
 
     </application>
 
