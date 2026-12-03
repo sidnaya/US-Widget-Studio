@@ -1,66 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/countdown_widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:gravity="center_vertical"
-    android:padding="20dp"
+    android:padding="14dp"
     android:background="@drawable/countdown_widget_background">
-
-    <TextView
-        android:id="@+id/countdown_brand"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="US TOGETHER  ♥"
-        android:textColor="#E5D5C4"
-        android:textSize="10sp"
-        android:textStyle="bold"
-        android:fontFamily="@font/manrope_semibold"
-        android:letterSpacing="0.12" />
-
-    <TextView
-        android:id="@+id/countdown_title"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="9dp"
-        android:text="Your Special Day"
-        android:textColor="#FFFFFF"
-        android:textSize="19sp"
-        android:fontFamily="@font/manrope_semibold"
-        android:maxLines="1"
-        android:ellipsize="end" />
 
     <TextView
         android:id="@+id/countdown_days"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="5dp"
         android:text="25 days left"
         android:textColor="#E6B77F"
-        android:textSize="30sp"
-        android:fontFamily="@font/manrope_extrabold" />
+        android:textSize="25sp"
+        android:fontFamily="@font/manrope_extrabold"
+        android:maxLines="1"
+        android:ellipsize="end" />
 
     <TextView
-        android:id="@+id/countdown_date"
+        android:id="@+id/countdown_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:text="27 April 2027"
-        android:textColor="#E5D5C4"
-        android:textSize="12sp"
-        android:fontFamily="@font/manrope_medium" />
-
-    <TextView
-        android:id="@+id/countdown_note"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="9dp"
-        android:text="Your personal note"
+        android:layout_marginTop="5dp"
+        android:text="Your Special Day"
         android:textColor="#FFFFFF"
-        android:textSize="12sp"
-        android:fontFamily="@font/manrope_regular"
-        android:maxLines="2"
+        android:textSize="14sp"
+        android:fontFamily="@font/manrope_semibold"
+        android:maxLines="1"
         android:ellipsize="end" />
 
 </LinearLayout>
