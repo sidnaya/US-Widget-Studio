@@ -66,10 +66,18 @@ public class MainActivity extends Activity {
         prefs = getSharedPreferences("US_WIDGET_DATA", MODE_PRIVATE);
         count = prefs.getInt("counter", 0);
 
-        fontRegular = getResources().getFont(R.font.manrope_regular);
-        fontMedium = getResources().getFont(R.font.manrope_medium);
-        fontSemiBold = getResources().getFont(R.font.manrope_semibold);
-        fontExtraBold = getResources().getFont(R.font.manrope_extrabold);
+            try {
+                fontRegular = getResources().getFont(R.font.manrope_regular);
+                fontMedium = getResources().getFont(R.font.manrope_medium);
+                fontSemiBold = getResources().getFont(R.font.manrope_semibold);
+                fontExtraBold = getResources().getFont(R.font.manrope_extrabold);
+            
+            } catch (Exception e) {
+                fontRegular = Typeface.create("sans-serif", Typeface.NORMAL);
+                fontMedium = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+                fontSemiBold = Typeface.create("sans-serif", Typeface.BOLD);
+                fontExtraBold = Typeface.create("sans-serif", Typeface.BOLD);
+            }
 
         Window window = getWindow();
         window.setStatusBarColor(background);
