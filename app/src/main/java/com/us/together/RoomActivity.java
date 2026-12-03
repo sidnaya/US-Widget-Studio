@@ -502,38 +502,23 @@ public class RoomActivity extends Activity {
         joinButton.setEnabled(false);
     }
 
-    private void shareCode() {
-
-        if (currentRoomId.isEmpty()) {
+   private void shareCode() {
+        if (currentRoomId == null || currentRoomId.trim().isEmpty()) {
+            Toast.makeText(this, "No invitation code available", Toast.LENGTH_SHORT).show();
             return;
         }
-
-        String message =
-                "Join my private US Together room!\n\n"
-                + "Invitation code:\n"
-                + currentRoomId
-                + "\n\nEnter this code in US Together.";
-
-        ClipboardManager clipboard =
-                (ClipboardManager) getSystemService(
-                        Context.CLIPBOARD_SERVICE
-                );
-
-        clipboard.setPrimaryClip(
-                ClipData.newPlainText("US Invitation", currentRoomId)
-        );
-
+    
         Intent shareIntent = new Intent(Intent.ACTION_SEND);
         shareIntent.setType("text/plain");
-        shareIntent.putExtra(Intent.EXTRA_TEXT, message);
-
-        startActivity(
-                Intent.createChooser(
-                        shareIntent, "Share invitation code"
-                )
-        );
+    
+        // Share ONLY the invitation code
+        shareIntent.putExtra(Intent.EXTRA_TEXT, currentRoomId.trim());
+    
+        startActivity(Intent.createChooser(
+                shareIntent,
+                "Share invitation code"
+        ));
     }
-
     private void clearSavedRoom() {
 
         getSharedPreferences(PREFS, MODE_PRIVATE)
