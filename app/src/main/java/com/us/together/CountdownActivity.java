@@ -9,6 +9,7 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
@@ -42,7 +43,42 @@ public class CountdownActivity extends Activity {
         super.onCreate(savedInstanceState);
 
         storage = new CountdownStorage(this);
+
         createScreen();
+
+        // Start real-time synchronization with the shared Firebase room.
+        storage.startSync(new CountdownStorage.SyncCallback() {
+
+            @Override
+            public void onChanged() {
+
+                if (!isFinishing()) {
+                    refreshEvents();
+                    refreshCountdownWidgets();
+                }
+            }
+
+            @Override
+            public void onError(String message) {
+
+                if (!isFinishing()) {
+                    Toast.makeText(
+                            CountdownActivity.this,
+                            message,
+                            Toast.LENGTH_LONG
+                    ).show();
+                }
+            }
+        });
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (storage != null) {
+            storage.stopSync();
+        }
+
+        super.onDestroy();
     }
 
     private int dp(float value) {
@@ -138,7 +174,7 @@ public class CountdownActivity extends Activity {
     }
 
     private void addSpace(LinearLayout layout, int height) {
-        android.view.View space = new android.view.View(this);
+        View space = new View(this);
         layout.addView(space,
                 new LinearLayout.LayoutParams(1, dp(height)));
     }
@@ -308,7 +344,9 @@ public class CountdownActivity extends Activity {
 
         card.addView(date);
 
-        if (!event.getNote().isEmpty()) {
+        if (event.getNote() != null
+                && !event.getNote().isEmpty()) {
+
             addSpace(card, 5);
 
             TextView note = makeText(
