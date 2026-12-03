@@ -1,27 +1,27 @@
 
 package com.us.together;
 
+import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.Context;
+import android.content.Intent;
 import android.widget.RemoteViews;
 
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Locale;
 
 public class CountdownWidgetProvider extends AppWidgetProvider {
 
     @Override
     public void onUpdate(
             Context context,
-            AppWidgetManager appWidgetManager,
+            AppWidgetManager manager,
             int[] appWidgetIds) {
 
         for (int widgetId : appWidgetIds) {
-            updateWidget(context, appWidgetManager, widgetId);
+            updateWidget(context, manager, widgetId);
         }
     }
 
@@ -36,7 +36,6 @@ public class CountdownWidgetProvider extends AppWidgetProvider {
         );
 
         CountdownStorage storage = new CountdownStorage(context);
-
         ArrayList<CountdownEvent> events = storage.getEvents();
 
         CountdownEvent selectedEvent = null;
@@ -49,7 +48,6 @@ public class CountdownWidgetProvider extends AppWidgetProvider {
         }
 
         if (selectedEvent == null) {
-
             views.setTextViewText(
                     R.id.countdown_title,
                     "No Event Selected"
@@ -59,19 +57,7 @@ public class CountdownWidgetProvider extends AppWidgetProvider {
                     R.id.countdown_days,
                     "Select an event"
             );
-
-            views.setTextViewText(
-                    R.id.countdown_date,
-                    "Open US Together"
-            );
-
-            views.setTextViewText(
-                    R.id.countdown_note,
-                    "Choose an event in Countdown Manager."
-            );
-
         } else {
-
             views.setTextViewText(
                     R.id.countdown_title,
                     selectedEvent.getTitle()
@@ -81,65 +67,51 @@ public class CountdownWidgetProvider extends AppWidgetProvider {
                     R.id.countdown_days,
                     getDaysText(selectedEvent.getDate())
             );
-
-            views.setTextViewText(
-                    R.id.countdown_date,
-                    formatDate(selectedEvent.getDate())
-            );
-
-            String note = selectedEvent.getNote();
-
-            if (note == null || note.trim().isEmpty()) {
-                note = "A moment worth remembering ❤️";
-            }
-
-            views.setTextViewText(
-                    R.id.countdown_note,
-                    note
-            );
         }
+
+        // Open the note popup when the widget is tapped.
+        Intent intent = new Intent(
+                context,
+                CountdownNotePopupActivity.class
+        );
+
+        intent.setFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK
+                        | Intent.FLAG_ACTIVITY_CLEAR_TOP
+        );
+
+        PendingIntent pendingIntent = PendingIntent.getActivity(
+                context,
+                widgetId,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT
+                        | PendingIntent.FLAG_IMMUTABLE
+        );
+
+        views.setOnClickPendingIntent(
+                R.id.countdown_widget_root,
+                pendingIntent
+        );
 
         manager.updateAppWidget(widgetId, views);
     }
 
     private static String getDaysText(String date) {
-
         try {
             LocalDate eventDate = LocalDate.parse(date);
             LocalDate today = LocalDate.now();
 
-            long days = ChronoUnit.DAYS.between(
-                    today, eventDate
-            );
+            long days = ChronoUnit.DAYS.between(today, eventDate);
 
-            if (days > 1) {
-                return days + " days left";
-            } else if (days == 1) {
-                return "1 day left";
-            } else if (days == 0) {
-                return "Today!";
-            } else if (days == -1) {
-                return "1 day ago";
-            } else {
-                return Math.abs(days) + " days ago";
-            }
+            if (days > 1) return days + " days left";
+            if (days == 1) return "1 day left";
+            if (days == 0) return "Today!";
+            if (days == -1) return "1 day ago";
+
+            return Math.abs(days) + " days ago";
 
         } catch (Exception e) {
             return "Date unavailable";
-        }
-    }
-
-    private static String formatDate(String date) {
-
-        try {
-            return LocalDate.parse(date).format(
-                    DateTimeFormatter.ofPattern(
-                            "dd MMMM yyyy",
-                            Locale.getDefault()
-                    )
-            );
-        } catch (Exception e) {
-            return date;
         }
     }
 }
