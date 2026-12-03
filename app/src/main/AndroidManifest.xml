@@ -10,16 +10,16 @@
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:usesCleartextTraffic="true">
 
-        <!-- Premium Clock Widget -->
+        <!-- Countdown Widget -->
         <receiver
             android:name=".CountdownWidgetProvider"
             android:label="US Countdown"
             android:exported="true">
-        
+
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
-        
+
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/countdown_widget_info" />
@@ -47,6 +47,12 @@
         <activity
             android:name=".RoomActivity"
             android:exported="false" />
+
+        <!-- Scrollable Countdown Note Popup -->
+        <activity
+            android:name=".CountdownNotePopupActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Material.Light.Dialog.NoActionBar" />
 
     </application>
 
