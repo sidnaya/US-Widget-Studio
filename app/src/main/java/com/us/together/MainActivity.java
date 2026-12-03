@@ -30,6 +30,11 @@ public class MainActivity extends Activity {
     int muted = Color.rgb(145, 132, 119);
     int orange = Color.rgb(192, 133, 78);
 
+    Typeface fontRegular;
+    Typeface fontMedium;
+    Typeface fontSemiBold;
+    Typeface fontExtraBold;
+
     Handler handler = new Handler();
     TextView clockText, dateText, counterText;
     EditText noteInput;
@@ -68,7 +73,10 @@ public class MainActivity extends Activity {
         window.getDecorView().setSystemUiVisibility(
             View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
         );
-
+        fontRegular = getResources().getFont(R.font.manrope_regular);
+        fontMedium = getResources().getFont(R.font.manrope_medium);
+        fontSemiBold = getResources().getFont(R.font.manrope_semibold);
+        fontExtraBold = getResources().getFont(R.font.manrope_extrabold);
         createDashboard();
     }
 
@@ -85,16 +93,14 @@ public class MainActivity extends Activity {
     }
 
     TextView text(String value, int size, int color, boolean bold) {
-        TextView view = new TextView(this);
+    TextView view = new TextView(this);
         view.setText(value);
         view.setTextSize(size);
         view.setTextColor(color);
         view.setGravity(Gravity.CENTER_VERTICAL);
-
-        if (bold) {
-            view.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        }
-
+    
+        view.setTypeface(bold ? fontSemiBold : fontRegular);
+    
         return view;
     }
 
@@ -230,6 +236,7 @@ public class MainActivity extends Activity {
 
         noteInput = new EditText(this);
         noteInput.setTextSize(15);
+        noteInput.setTypeface(fontRegular);
         noteInput.setTextColor(brown);
         noteInput.setHint("Write your ideas here...");
         noteInput.setGravity(Gravity.TOP | Gravity.START);
@@ -340,6 +347,7 @@ public class MainActivity extends Activity {
         Button button = new Button(this);
         button.setText(label);
         button.setTextSize(15);
+        button.setTypeface(fontMedium);
         button.setTextColor(cream);
         button.setAllCaps(false);
         button.setBackground(shape(color, 12));
