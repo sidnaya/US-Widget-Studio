@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "410184934865",
+    "project_id": "us-widget-studio",
+    "storage_bucket": "us-widget-studio.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:410184934865:android:854e74c4f1715a4bb46cf0",
+        "android_client_info": {
+          "package_name": "com.us.together"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDWmGURfbE6zEp7pCVOz-CW2XsMQW_Ehho"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
