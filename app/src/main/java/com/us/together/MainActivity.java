@@ -16,6 +16,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.content.SharedPreferences;
+import android.content.Intent;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -66,18 +67,18 @@ public class MainActivity extends Activity {
         prefs = getSharedPreferences("US_WIDGET_DATA", MODE_PRIVATE);
         count = prefs.getInt("counter", 0);
 
-            try {
-                fontRegular = getResources().getFont(R.font.manrope_regular);
-                fontMedium = getResources().getFont(R.font.manrope_medium);
-                fontSemiBold = getResources().getFont(R.font.manrope_semibold);
-                fontExtraBold = getResources().getFont(R.font.manrope_extrabold);
-            
-            } catch (Exception e) {
-                fontRegular = Typeface.create("sans-serif", Typeface.NORMAL);
-                fontMedium = Typeface.create("sans-serif-medium", Typeface.NORMAL);
-                fontSemiBold = Typeface.create("sans-serif", Typeface.BOLD);
-                fontExtraBold = Typeface.create("sans-serif", Typeface.BOLD);
-            }
+        try {
+            fontRegular = getResources().getFont(R.font.manrope_regular);
+            fontMedium = getResources().getFont(R.font.manrope_medium);
+            fontSemiBold = getResources().getFont(R.font.manrope_semibold);
+            fontExtraBold = getResources().getFont(R.font.manrope_extrabold);
+
+        } catch (Exception e) {
+            fontRegular = Typeface.create("sans-serif", Typeface.NORMAL);
+            fontMedium = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+            fontSemiBold = Typeface.create("sans-serif", Typeface.BOLD);
+            fontExtraBold = Typeface.create("sans-serif", Typeface.BOLD);
+        }
 
         Window window = getWindow();
         window.setStatusBarColor(background);
@@ -203,9 +204,43 @@ public class MainActivity extends Activity {
 
         addSpace(root, 16);
 
-        // COUNTDOWN MANAGER BUTTON
+        // CONNECT PARTNER CARD
+        LinearLayout connectionCard = vertical();
+        connectionCard.setPadding(
+                dp(18), dp(18), dp(18), dp(18));
+        connectionCard.setBackground(shape(cream, 20));
+
+        connectionCard.addView(text(
+                "❤️  Connect Partner", 19, brown, true));
+
+        addSpace(connectionCard, 6);
+
+        connectionCard.addView(text(
+                "Connect two phones with a private invitation code.",
+                13, muted, false));
+
+        addSpace(connectionCard, 14);
+
+        Button connectButton = makeButton(
+                "Connect Two Phones", brown);
+
+        connectionCard.addView(connectButton,
+                new LinearLayout.LayoutParams(-1, dp(48)));
+
+        connectButton.setOnClickListener(v -> {
+            startActivity(new Intent(
+                    MainActivity.this,
+                    RoomActivity.class
+            ));
+        });
+
+        root.addView(connectionCard);
+        addSpace(root, 18);
+
+        // COUNTDOWN MANAGER CARD
         LinearLayout countdownCard = vertical();
-        countdownCard.setPadding(dp(18), dp(18), dp(18), dp(18));
+        countdownCard.setPadding(
+                dp(18), dp(18), dp(18), dp(18));
         countdownCard.setBackground(shape(cream, 20));
 
         countdownCard.addView(text(
@@ -226,12 +261,10 @@ public class MainActivity extends Activity {
                 new LinearLayout.LayoutParams(-1, dp(48)));
 
         countdownButton.setOnClickListener(v -> {
-            startActivity(
-                    new android.content.Intent(
-                            MainActivity.this,
-                            CountdownActivity.class
-                    )
-            );
+            startActivity(new Intent(
+                    MainActivity.this,
+                    CountdownActivity.class
+            ));
         });
 
         root.addView(countdownCard);
@@ -239,7 +272,8 @@ public class MainActivity extends Activity {
 
         // NOTES CARD
         LinearLayout notesCard = vertical();
-        notesCard.setPadding(dp(18), dp(18), dp(18), dp(18));
+        notesCard.setPadding(
+                dp(18), dp(18), dp(18), dp(18));
         notesCard.setBackground(shape(cream, 20));
 
         notesCard.addView(text(
@@ -288,7 +322,8 @@ public class MainActivity extends Activity {
 
         // NUMBER COUNTER CARD
         LinearLayout counterCard = vertical();
-        counterCard.setPadding(dp(18), dp(18), dp(18), dp(18));
+        counterCard.setPadding(
+                dp(18), dp(18), dp(18), dp(18));
         counterCard.setBackground(shape(cream, 20));
 
         counterCard.addView(text(
