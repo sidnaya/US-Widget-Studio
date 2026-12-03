@@ -43,6 +43,11 @@
             android:name=".CountdownActivity"
             android:exported="false" />
 
+        <!-- Private Room Connection -->
+        <activity
+            android:name=".RoomActivity"
+            android:exported="false" />
+
     </application>
 
 </manifest>
