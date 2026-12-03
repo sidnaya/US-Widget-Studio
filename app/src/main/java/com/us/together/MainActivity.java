@@ -138,7 +138,7 @@ public class MainActivity extends Activity {
         scroll.setBackgroundColor(background);
 
         LinearLayout root = vertical();
-        root.setPadding(dp(20), dp(25), dp(20), dp(30));
+        root.setPadding(dp(22), dp(45), dp(22), dp(30));
         scroll.addView(root);
 
         // HEADER
@@ -166,7 +166,7 @@ public class MainActivity extends Activity {
         );
 
         root.addView(header);
-        addSpace(root, 30);
+        addSpace(root, 38);
 
         // WELCOME
         root.addView(text("Good day! 👋", 25, brown, true));
