@@ -232,6 +232,7 @@ public class CountdownActivity extends Activity {
                                 );
 
                         storage.addEvent(event);
+                        refreshCountdownWidgets();
 
                         dialog.dismiss();
                         refreshEvents();
@@ -332,6 +333,7 @@ public class CountdownActivity extends Activity {
 
                     event.setSelected(checked);
                     storage.updateEvent(event);
+                    refreshCountdownWidgets();
                 });
 
         addSpace(card, 5);
@@ -354,6 +356,7 @@ public class CountdownActivity extends Activity {
                     .setPositiveButton("Delete", (dialog, which) -> {
 
                         storage.deleteEvent(event.getId());
+                        refreshCountdownWidgets();
                         refreshEvents();
 
                         Toast.makeText(
@@ -389,6 +392,24 @@ public class CountdownActivity extends Activity {
 
         } catch (Exception e) {
             return "Date unavailable";
+        }
+    }
+
+    private void refreshCountdownWidgets() {
+
+        android.appwidget.AppWidgetManager manager =
+                android.appwidget.AppWidgetManager.getInstance(this);
+
+        android.content.ComponentName provider =
+                new android.content.ComponentName(
+                        this,
+                        CountdownWidgetProvider.class
+                );
+
+        int[] widgetIds = manager.getAppWidgetIds(provider);
+
+        for (int id : widgetIds) {
+            CountdownWidgetProvider.updateWidget(this, manager, id);
         }
     }
 }
