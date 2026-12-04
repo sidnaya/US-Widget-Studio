@@ -34,9 +34,21 @@ public class CountdownActivity extends Activity {
     private final int orange = Color.rgb(192, 133, 78);
 
     private CountdownStorage storage;
+
     private LinearLayout eventList;
+    private TextView heading;
+    private TextView subtitle;
+    private TextView sectionTitle;
+    private Button addButton;
+    private Button widgetSourceButton;
 
     private String selectedDate = LocalDate.now().toString();
+
+    private String myUid = "";
+    private String peerUid = "";
+    private String displayedUid = "";
+
+    private boolean readOnly = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -44,41 +56,20 @@ public class CountdownActivity extends Activity {
 
         storage = new CountdownStorage(this);
 
-        createScreen();
+        peerUid = getIntent().getStringExtra("peer_uid");
+        readOnly = getIntent().getBooleanExtra("read_only", false);
 
-        // Start real-time synchronization with the shared Firebase room.
-        storage.startSync(new CountdownStorage.SyncCallback() {
-
-            @Override
-            public void onChanged() {
-
-                if (!isFinishing()) {
-                    refreshEvents();
-                    refreshCountdownWidgets();
-                }
-            }
-
-            @Override
-            public void onError(String message) {
-
-                if (!isFinishing()) {
-                    Toast.makeText(
-                            CountdownActivity.this,
-                            message,
-                            Toast.LENGTH_LONG
-                    ).show();
-                }
-            }
-        });
-    }
-
-    @Override
-    protected void onDestroy() {
-        if (storage != null) {
-            storage.stopSync();
+        if (peerUid == null) {
+            peerUid = "";
         }
 
-        super.onDestroy();
+        createScreen();
+
+        if (readOnly && !peerUid.isEmpty()) {
+            startPeerMode();
+        } else {
+            startMyMode();
+        }
     }
 
     private int dp(float value) {
@@ -118,6 +109,9 @@ public class CountdownActivity extends Activity {
         button.setTextSize(15);
         button.setTextColor(cream);
         button.setAllCaps(false);
+        button.setTypeface(
+                Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        );
         button.setBackground(shape(color, 12));
         return button;
     }
@@ -134,29 +128,47 @@ public class CountdownActivity extends Activity {
 
         scroll.addView(root);
 
-        TextView heading = makeText(
+        heading = makeText(
                 "Countdowns", 27, brown, true);
         root.addView(heading);
 
-        TextView subtitle = makeText(
+        subtitle = makeText(
                 "Make every important moment count.",
                 14, muted, false);
         root.addView(subtitle);
 
-        addSpace(root, 22);
+        addSpace(root, 20);
 
-        Button addButton = makeButton(
+        widgetSourceButton = makeButton(
+                "Use this phone's events on widget", brown);
+
+        root.addView(
+                widgetSourceButton,
+                new LinearLayout.LayoutParams(-1, dp(48))
+        );
+
+        widgetSourceButton.setOnClickListener(v ->
+                chooseWidgetSource()
+        );
+
+        addSpace(root, 18);
+
+        addButton = makeButton(
                 "+  Add New Countdown", orange);
 
-        root.addView(addButton,
-                new LinearLayout.LayoutParams(-1, dp(52)));
+        root.addView(
+                addButton,
+                new LinearLayout.LayoutParams(-1, dp(52))
+        );
 
         addButton.setOnClickListener(v -> showAddDialog());
 
         addSpace(root, 25);
 
-        root.addView(makeText(
-                "MY SAVED EVENTS", 16, brown, true));
+        sectionTitle = makeText(
+                "MY SAVED EVENTS", 16, brown, true);
+
+        root.addView(sectionTitle);
 
         root.addView(makeText(
                 "Select the events you want on your widget.",
@@ -166,20 +178,184 @@ public class CountdownActivity extends Activity {
 
         eventList = new LinearLayout(this);
         eventList.setOrientation(LinearLayout.VERTICAL);
+
         root.addView(eventList);
 
         setContentView(scroll);
-
-        refreshEvents();
     }
 
     private void addSpace(LinearLayout layout, int height) {
         View space = new View(this);
-        layout.addView(space,
-                new LinearLayout.LayoutParams(1, dp(height)));
+
+        layout.addView(
+                space,
+                new LinearLayout.LayoutParams(1, dp(height))
+        );
     }
 
+    // ---------------------------------------
+    // MY PHONE MODE
+    // ---------------------------------------
+
+    private void startMyMode() {
+
+        if (storage.getCurrentUid() == null) {
+            Toast.makeText(
+                    this,
+                    "Please wait for Firebase login.",
+                    Toast.LENGTH_LONG
+            ).show();
+            return;
+        }
+
+        myUid = storage.getCurrentUid();
+        displayedUid = myUid;
+
+        readOnly = false;
+
+        heading.setText("My Countdowns ❤️");
+        subtitle.setText("Manage your own special dates.");
+        sectionTitle.setText("MY SAVED EVENTS");
+
+        addButton.setVisibility(View.VISIBLE);
+
+        storage.startSync(new CountdownStorage.SyncCallback() {
+
+            @Override
+            public void onChanged() {
+                if (!isFinishing()) {
+                    refreshEvents();
+                    refreshCountdownWidgets();
+                    refreshWidgetSourceButton();
+                }
+            }
+
+            @Override
+            public void onError(String message) {
+                if (!isFinishing()) {
+                    Toast.makeText(
+                            CountdownActivity.this,
+                            message,
+                            Toast.LENGTH_LONG
+                    ).show();
+                }
+            }
+        });
+
+        refreshEvents();
+        refreshWidgetSourceButton();
+    }
+
+    // ---------------------------------------
+    // CONNECTED PHONE MODE
+    // ---------------------------------------
+
+    private void startPeerMode() {
+
+        if (storage.getCurrentUid() == null) {
+            Toast.makeText(
+                    this,
+                    "Please wait for Firebase login.",
+                    Toast.LENGTH_LONG
+            ).show();
+            return;
+        }
+
+        myUid = storage.getCurrentUid();
+        displayedUid = peerUid;
+
+        readOnly = true;
+
+        heading.setText("Connected Phone ❤️");
+        subtitle.setText(
+                "You are viewing another phone's countdowns."
+        );
+
+        sectionTitle.setText("THEIR SAVED EVENTS");
+
+        addButton.setVisibility(View.GONE);
+
+        widgetSourceButton.setText(
+                "Use this phone's events on widget"
+        );
+
+        storage.startPeerSync(peerUid, () -> {
+
+            if (!isFinishing()) {
+                refreshEvents();
+                refreshCountdownWidgets();
+                refreshWidgetSourceButton();
+            }
+        });
+
+        refreshEvents();
+        refreshWidgetSourceButton();
+    }
+
+    // ---------------------------------------
+    // WIDGET SOURCE
+    // ---------------------------------------
+
+    private void chooseWidgetSource() {
+
+        if (displayedUid == null || displayedUid.isEmpty()) {
+            return;
+        }
+
+        new AlertDialog.Builder(this)
+                .setTitle("Use these events on your widget?")
+                .setMessage(
+                        "The home-screen widget on this phone will "
+                                + "use the selected countdown belonging "
+                                + "to this phone."
+                )
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Use This Phone", (dialog, which) -> {
+
+                    storage.setWidgetSourceUid(displayedUid);
+
+                    refreshWidgetSourceButton();
+                    refreshCountdownWidgets();
+
+                    Toast.makeText(
+                            this,
+                            "Widget source updated.",
+                            Toast.LENGTH_SHORT
+                    ).show();
+                })
+                .show();
+    }
+
+    private void refreshWidgetSourceButton() {
+
+        if (widgetSourceButton == null
+                || displayedUid == null
+                || displayedUid.isEmpty()) {
+            return;
+        }
+
+        String sourceUid = storage.getWidgetSourceUid();
+
+        if (displayedUid.equals(sourceUid)) {
+            widgetSourceButton.setText(
+                    "✓ This phone is the widget source"
+            );
+        } else {
+            widgetSourceButton.setText(
+                    "Use this phone's events on widget"
+            );
+        }
+    }
+
+    // ---------------------------------------
+    // ADD COUNTDOWN
+    // ---------------------------------------
+
     private void showAddDialog() {
+
+        if (readOnly) {
+            return;
+        }
 
         selectedDate = LocalDate.now().toString();
 
@@ -191,6 +367,7 @@ public class CountdownActivity extends Activity {
         titleInput.setSingleLine(true);
         titleInput.setTextColor(brown);
         titleInput.setHint("Event name (e.g. PSI Exams)");
+
         form.addView(titleInput);
 
         addSpace(form, 10);
@@ -198,8 +375,10 @@ public class CountdownActivity extends Activity {
         Button dateButton = makeButton(
                 "Choose event date", brown);
 
-        form.addView(dateButton,
-                new LinearLayout.LayoutParams(-1, dp(48)));
+        form.addView(
+                dateButton,
+                new LinearLayout.LayoutParams(-1, dp(48))
+        );
 
         dateButton.setOnClickListener(v -> {
 
@@ -234,6 +413,7 @@ public class CountdownActivity extends Activity {
         noteInput.setHint("Personal note (optional)");
         noteInput.setMinLines(2);
         noteInput.setGravity(Gravity.TOP);
+
         form.addView(noteInput);
 
         AlertDialog dialog = new AlertDialog.Builder(this)
@@ -268,10 +448,8 @@ public class CountdownActivity extends Activity {
                                 );
 
                         storage.addEvent(event);
-                        refreshCountdownWidgets();
 
                         dialog.dismiss();
-                        refreshEvents();
 
                         Toast.makeText(
                                 this,
@@ -284,46 +462,54 @@ public class CountdownActivity extends Activity {
         dialog.show();
     }
 
+    // ---------------------------------------
+    // REFRESH EVENTS
+    // ---------------------------------------
+
     private void refreshEvents() {
-    
-        if (eventList == null) {
+
+        if (eventList == null
+                || displayedUid == null
+                || displayedUid.isEmpty()) {
             return;
         }
-    
+
         eventList.removeAllViews();
-    
-        ArrayList<CountdownEvent> events = storage.getEvents();
-    
-        TextView debugText = makeText(
-                "Events loaded: " + events.size(),
-                13,
-                muted,
-                false
-        );
-    
-        eventList.addView(debugText);
-    
+
+        ArrayList<CountdownEvent> events =
+                storage.getEventsForUser(displayedUid);
+
+        if (events == null) {
+            events = new ArrayList<>();
+        }
+
         if (events.isEmpty()) {
-    
+
             TextView empty = makeText(
-                    "No countdowns yet. Add your first event!",
+                    readOnly
+                            ? "No countdowns are available for this phone yet."
+                            : "No countdowns yet. Add your first event!",
                     14,
                     muted,
                     false
             );
-    
+
             empty.setPadding(
                     dp(15), dp(25), dp(15), dp(25)
             );
-    
+
             eventList.addView(empty);
             return;
         }
-    
+
         for (CountdownEvent event : events) {
             addEventCard(event);
         }
     }
+
+    // ---------------------------------------
+    // EVENT CARD
+    // ---------------------------------------
 
     private void addEventCard(CountdownEvent event) {
 
@@ -348,7 +534,8 @@ public class CountdownActivity extends Activity {
 
         TextView countdown = makeText(
                 getDaysText(event.getDate()),
-                25, orange, true);
+                25, orange, true
+        );
 
         card.addView(countdown);
 
@@ -356,7 +543,8 @@ public class CountdownActivity extends Activity {
 
         TextView date = makeText(
                 "Event date: " + event.getDate(),
-                13, muted, false);
+                13, muted, false
+        );
 
         card.addView(date);
 
@@ -367,9 +555,24 @@ public class CountdownActivity extends Activity {
 
             TextView note = makeText(
                     "Note: " + event.getNote(),
-                    14, brown, false);
+                    14, brown, false
+            );
 
             card.addView(note);
+        }
+
+        if (readOnly) {
+
+            addSpace(card, 10);
+
+            TextView readOnlyLabel = makeText(
+                    "VIEW ONLY  •  You cannot edit this event",
+                    12, muted, true
+            );
+
+            card.addView(readOnlyLabel);
+
+            return;
         }
 
         addSpace(card, 10);
@@ -388,15 +591,18 @@ public class CountdownActivity extends Activity {
                     event.setSelected(checked);
                     storage.updateEvent(event);
                     refreshCountdownWidgets();
-                });
+                }
+        );
 
         addSpace(card, 5);
 
         Button deleteButton = makeButton(
                 "Delete Event", brown);
 
-        card.addView(deleteButton,
-                new LinearLayout.LayoutParams(-1, dp(42)));
+        card.addView(
+                deleteButton,
+                new LinearLayout.LayoutParams(-1, dp(42))
+        );
 
         deleteButton.setOnClickListener(v -> {
 
@@ -410,6 +616,7 @@ public class CountdownActivity extends Activity {
                     .setPositiveButton("Delete", (dialog, which) -> {
 
                         storage.deleteEvent(event.getId());
+
                         refreshCountdownWidgets();
                         refreshEvents();
 
@@ -423,6 +630,10 @@ public class CountdownActivity extends Activity {
         });
     }
 
+    // ---------------------------------------
+    // DAYS CALCULATION
+    // ---------------------------------------
+
     private String getDaysText(String date) {
 
         try {
@@ -430,7 +641,8 @@ public class CountdownActivity extends Activity {
             LocalDate today = LocalDate.now();
 
             long days = ChronoUnit.DAYS.between(
-                    today, eventDate);
+                    today, eventDate
+            );
 
             if (days > 1) {
                 return days + " days left";
@@ -449,6 +661,10 @@ public class CountdownActivity extends Activity {
         }
     }
 
+    // ---------------------------------------
+    // UPDATE HOME-SCREEN WIDGETS
+    // ---------------------------------------
+
     private void refreshCountdownWidgets() {
 
         android.appwidget.AppWidgetManager manager =
@@ -463,7 +679,19 @@ public class CountdownActivity extends Activity {
         int[] widgetIds = manager.getAppWidgetIds(provider);
 
         for (int id : widgetIds) {
-            CountdownWidgetProvider.updateWidget(this, manager, id);
+            CountdownWidgetProvider.updateWidget(
+                    this, manager, id
+            );
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+
+        if (storage != null) {
+            storage.stopSync();
+        }
+
+        super.onDestroy();
     }
 }
