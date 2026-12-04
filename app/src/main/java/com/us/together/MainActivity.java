@@ -24,7 +24,7 @@ public class MainActivity extends Activity {
 
     int background = Color.rgb(248, 245, 238);
     int brown = Color.rgb(83, 59, 43);
-    int cream = Color.rgb(255, 255, 255);
+    int cream = Color.WHITE;
     int muted = Color.rgb(145, 132, 119);
     int orange = Color.rgb(192, 133, 78);
 
@@ -141,37 +141,44 @@ public class MainActivity extends Activity {
         root.setPadding(dp(22), dp(45), dp(22), dp(30));
         scroll.addView(root);
 
-        // HEADER
+        // COUNTER BRAND HEADER
         LinearLayout header = horizontal();
         LinearLayout titleBox = vertical();
 
-        titleBox.addView(text(
-                "US TOGETHER", 23, brown, true));
+        TextView brand = text(
+                "Counter", 30, brown, true
+        );
+        brand.setTypeface(fontExtraBold);
+        titleBox.addView(brand);
 
         titleBox.addView(text(
-                "Your personal widget space", 13, muted, false));
+                "Make every important moment count.",
+                13, muted, false
+        ));
 
         header.addView(
                 titleBox,
                 new LinearLayout.LayoutParams(0, -2, 1)
         );
 
-        TextView logo = text("US", 19, cream, true);
+        TextView logo = text("⌛", 27, cream, true);
         logo.setGravity(Gravity.CENTER);
         logo.setBackground(shape(brown, 16));
 
         header.addView(
                 logo,
-                new LinearLayout.LayoutParams(dp(48), dp(48))
+                new LinearLayout.LayoutParams(dp(52), dp(52))
         );
 
         root.addView(header);
-        addSpace(root, 38);
+        addSpace(root, 35);
 
         // WELCOME
         root.addView(text("Good day! 👋", 25, brown, true));
         root.addView(text(
-                "Make every moment count.", 14, muted, false));
+                "Your time. Your moments. Your Counter.",
+                14, muted, false
+        ));
 
         addSpace(root, 22);
 
@@ -210,7 +217,7 @@ public class MainActivity extends Activity {
         addSpace(root, 27);
 
         // WIDGET SECTION
-        root.addView(text("MY WIDGETS", 18, brown, true));
+        root.addView(text("MY COUNTERS", 18, brown, true));
         root.addView(text(
                 "Simple tools for your everyday life",
                 13, muted, false
@@ -218,14 +225,14 @@ public class MainActivity extends Activity {
 
         addSpace(root, 16);
 
-        // CONNECT PARTNER
+        // CONNECT DEVICES
         LinearLayout connectionCard = vertical();
         connectionCard.setPadding(
                 dp(18), dp(18), dp(18), dp(18));
         connectionCard.setBackground(shape(cream, 20));
 
         connectionCard.addView(text(
-                "❤️  Connect Partner",
+                "⌁  Connect Devices",
                 19, brown, true
         ));
 
@@ -257,14 +264,14 @@ public class MainActivity extends Activity {
         root.addView(connectionCard);
         addSpace(root, 18);
 
-        // SHARED COUNTDOWNS
+        // COUNTDOWN MANAGER
         LinearLayout countdownCard = vertical();
         countdownCard.setPadding(
                 dp(18), dp(18), dp(18), dp(18));
         countdownCard.setBackground(shape(cream, 20));
 
         countdownCard.addView(text(
-                "💕  Shared Countdowns",
+                "⌛  Countdown Manager",
                 19, brown, true
         ));
 
@@ -299,7 +306,7 @@ public class MainActivity extends Activity {
 
         // FOOTER
         TextView footer = text(
-                "US TOGETHER  •  VERSION 1.0",
+                "COUNTER  •  VERSION 1.0",
                 12, muted, true
         );
 
