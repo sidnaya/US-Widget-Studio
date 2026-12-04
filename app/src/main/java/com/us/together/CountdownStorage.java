@@ -1,12 +1,10 @@
+
 package com.us.together;
 
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.util.Log;
 
-import androidx.annotation.NonNull;
-
-import com.google.android.gms.tasks.Task;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentSnapshot;
@@ -19,10 +17,10 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.HashMap;
 
 public class CountdownStorage {
 
@@ -34,7 +32,6 @@ public class CountdownStorage {
 
     private static final String OLD_EVENTS_KEY = "saved_events";
     private static final String OLD_ROOM_KEY = "room_id";
-
     private static final String WIDGET_SOURCE_KEY = "widget_source_uid";
 
     private final Context context;
@@ -46,13 +43,14 @@ public class CountdownStorage {
     private final FirebaseFirestore db;
 
     private ListenerRegistration ownEventsListener;
+
     private final Map<String, ListenerRegistration> peerListeners =
             new HashMap<>();
 
     public interface SyncCallback {
-        void onSuccess();
+        void onChanged();
 
-        void onError(Exception error);
+        void onError(String message);
     }
 
     public CountdownStorage(Context context) {
@@ -77,18 +75,22 @@ public class CountdownStorage {
         db = FirebaseFirestore.getInstance();
     }
 
-    // --------------------------------------------------
+    // -----------------------------------------
     // CURRENT USER
-    // --------------------------------------------------
+    // -----------------------------------------
 
     public String getCurrentUid() {
         FirebaseUser user = auth.getCurrentUser();
 
-        if (user == null) {
-            return null;
+        return user == null ? null : user.getUid();
+    }
+
+    private String errorMessage(Exception error) {
+        if (error == null || error.getMessage() == null) {
+            return "Something went wrong. Please try again.";
         }
 
-        return user.getUid();
+        return error.getMessage();
     }
 
     private void ensureSignedIn(
@@ -105,17 +107,17 @@ public class CountdownStorage {
         auth.signInAnonymously()
                 .addOnSuccessListener(result -> onReady.run())
                 .addOnFailureListener(error -> {
-                    Log.e(TAG, "Anonymous sign-in failed", error);
+                    Log.e(TAG, "Sign-in failed", error);
 
                     if (callback != null) {
-                        callback.onError(error);
+                        callback.onError(errorMessage(error));
                     }
                 });
     }
 
-    // --------------------------------------------------
+    // -----------------------------------------
     // LOCAL EVENT CACHE
-    // --------------------------------------------------
+    // -----------------------------------------
 
     private String cacheKey(String uid) {
         return "saved_events_" + uid;
@@ -195,13 +197,13 @@ public class CountdownStorage {
                     .apply();
 
         } catch (Exception error) {
-            Log.e(TAG, "Could not save local events", error);
+            Log.e(TAG, "Could not save events", error);
         }
     }
 
-    // --------------------------------------------------
+    // -----------------------------------------
     // FIRESTORE EVENT CONVERSION
-    // --------------------------------------------------
+    // -----------------------------------------
 
     private Map<String, Object> eventToMap(CountdownEvent event) {
         Map<String, Object> data = new HashMap<>();
@@ -220,14 +222,13 @@ public class CountdownStorage {
         String note = document.getString("note");
 
         Boolean selectedValue = document.getBoolean("selected");
-        boolean selected = selectedValue != null && selectedValue;
 
         return new CountdownEvent(
                 document.getId(),
                 title == null ? "" : title,
                 date == null ? "" : date,
                 note == null ? "" : note,
-                selected
+                selectedValue != null && selectedValue
         );
     }
 
@@ -243,85 +244,65 @@ public class CountdownStorage {
         return events;
     }
 
-    // --------------------------------------------------
-    // START SYNC FOR THIS PHONE'S OWN EVENTS
-    // --------------------------------------------------
+    // -----------------------------------------
+    // START OWN EVENT SYNC
+    // -----------------------------------------
 
-   public void startSync() {
-            startSync((Runnable) null);
-        }
-        
-        public void startSync(SyncCallback callback) {
-            ensureSignedIn(() -> {
-                String uid = getCurrentUid();
-        
-                if (uid == null) {
-                    return;
-                }
-        
-                migrateOldRoomEvents(uid, new SyncCallback() {
-                    @Override
-                    public void onSuccess() {
-                        listenToOwnEvents(uid, null);
-        
-                        if (callback != null) {
-                            callback.onSuccess();
-                        }
-                    }
-        
-                    @Override
-                    public void onError(Exception error) {
-                        Log.e(TAG, "Old event migration failed", error);
-        
-                        listenToOwnEvents(uid, null);
-        
-                        if (callback != null) {
-                            callback.onError(error);
-                        }
-                    }
-                });
-        
-            }, callback);
-        }
-        
-        public void startSync(Runnable onChanged) {
+    public void startSync() {
+        startSync((SyncCallback) null);
+    }
+
+    public void startSync(SyncCallback callback) {
         ensureSignedIn(() -> {
             String uid = getCurrentUid();
 
             if (uid == null) {
+                if (callback != null) {
+                    callback.onError("Could not identify this phone.");
+                }
                 return;
             }
 
             migrateOldRoomEvents(uid, new SyncCallback() {
+
                 @Override
-                public void onSuccess() {
-                    listenToOwnEvents(uid, onChanged);
+                public void onChanged() {
+                    listenToOwnEvents(uid, callback);
                 }
 
                 @Override
-                public void onError(Exception error) {
-                    Log.e(TAG, "Old event migration failed", error);
+                public void onError(String message) {
+                    Log.e(TAG, "Migration failed: " + message);
 
-                    // Continue listening even if migration fails.
-                    listenToOwnEvents(uid, onChanged);
+                    // Continue syncing even if migration fails.
+                    listenToOwnEvents(uid, callback);
                 }
             });
 
-        }, new SyncCallback() {
+        }, callback);
+    }
+
+    // Compatibility overload for callers using Runnable.
+    public void startSync(Runnable onChanged) {
+        startSync(new SyncCallback() {
+
             @Override
-            public void onSuccess() {
+            public void onChanged() {
+                if (onChanged != null) {
+                    onChanged.run();
+                }
             }
 
             @Override
-            public void onError(Exception error) {
-                Log.e(TAG, "Could not start event sync", error);
+            public void onError(String message) {
+                Log.e(TAG, message);
             }
         });
     }
 
     private void listenToOwnEvents(
             String uid,
-            Runnable onChanged
+            SyncCallback callback
     ) {
         if (ownEventsListener != null) {
             ownEventsListener.remove();
@@ -333,7 +314,11 @@ public class CountdownStorage {
                 .addSnapshotListener((snapshot, error) -> {
 
                     if (error != null) {
-                        Log.e(TAG, "Own events listener failed", error);
+                        Log.e(TAG, "Own event sync failed", error);
+
+                        if (callback != null) {
+                            callback.onError(errorMessage(error));
+                        }
                         return;
                     }
 
@@ -346,15 +331,15 @@ public class CountdownStorage {
 
                     saveEventsForUser(uid, events);
 
-                    if (onChanged != null) {
-                        onChanged.run();
+                    if (callback != null) {
+                        callback.onChanged();
                     }
                 });
     }
 
-    // --------------------------------------------------
-    // LISTEN TO ANOTHER CONNECTED PHONE
-    // --------------------------------------------------
+    // -----------------------------------------
+    // LISTEN TO CONNECTED PHONE EVENTS
+    // -----------------------------------------
 
     public void startPeerSync(
             String peerUid,
@@ -387,7 +372,7 @@ public class CountdownStorage {
                                 if (error != null) {
                                     Log.e(
                                             TAG,
-                                            "Peer events listener failed",
+                                            "Peer event sync failed",
                                             error
                                     );
                                     return;
@@ -410,20 +395,21 @@ public class CountdownStorage {
             peerListeners.put(peerUid, listener);
 
         }, new SyncCallback() {
+
             @Override
-            public void onSuccess() {
+            public void onChanged() {
             }
 
             @Override
-            public void onError(Exception error) {
-                Log.e(TAG, "Could not start peer sync", error);
+            public void onError(String message) {
+                Log.e(TAG, message);
             }
         });
     }
 
-    // --------------------------------------------------
-    // ADD, UPDATE AND DELETE OWN EVENTS
-    // --------------------------------------------------
+    // -----------------------------------------
+    // ADD OWN EVENT
+    // -----------------------------------------
 
     public void addEvent(CountdownEvent event) {
         String uid = getCurrentUid();
@@ -433,6 +419,7 @@ public class CountdownStorage {
         }
 
         ArrayList<CountdownEvent> events = getEventsForUser(uid);
+
         events.add(event);
         saveEventsForUser(uid, events);
 
@@ -445,6 +432,10 @@ public class CountdownStorage {
                         Log.e(TAG, "Could not add event", error)
                 );
     }
+
+    // -----------------------------------------
+    // UPDATE OWN EVENT
+    // -----------------------------------------
 
     public void updateEvent(CountdownEvent updatedEvent) {
         String uid = getCurrentUid();
@@ -474,6 +465,10 @@ public class CountdownStorage {
                 );
     }
 
+    // -----------------------------------------
+    // DELETE OWN EVENT
+    // -----------------------------------------
+
     public void deleteEvent(String eventId) {
         String uid = getCurrentUid();
 
@@ -501,11 +496,10 @@ public class CountdownStorage {
                 );
     }
 
-    // --------------------------------------------------
+    // -----------------------------------------
     // MIGRATE OLD SHARED ROOM EVENTS
-    // Each phone copies the old events into its own
-    // private /users/{uid}/events collection.
-    // --------------------------------------------------
+    // Each phone gets its own independent copy.
+    // -----------------------------------------
 
     private void migrateOldRoomEvents(
             String uid,
@@ -517,14 +511,14 @@ public class CountdownStorage {
         );
 
         if (roomId == null || roomId.trim().isEmpty()) {
-            callback.onSuccess();
+            callback.onChanged();
             return;
         }
 
         String marker = uid + "_" + roomId;
 
         if (migrationPrefs.getBoolean(marker, false)) {
-            callback.onSuccess();
+            callback.onChanged();
             return;
         }
 
@@ -537,13 +531,13 @@ public class CountdownStorage {
                     LinkedHashMap<String, CountdownEvent> merged =
                             new LinkedHashMap<>();
 
-                    // Include the old local events.
+                    // Include old locally saved events.
                     for (CountdownEvent event :
                             readEvents(OLD_EVENTS_KEY)) {
                         merged.put(event.getId(), event);
                     }
 
-                    // Include the old shared Firebase events.
+                    // Include old shared Firebase events.
                     for (DocumentSnapshot document :
                             snapshot.getDocuments()) {
 
@@ -562,14 +556,14 @@ public class CountdownStorage {
                             uid,
                             events,
                             0,
-                            callback,
-                            marker
+                            marker,
+                            callback
                     );
 
                 })
                 .addOnFailureListener(error -> {
                     Log.e(TAG, "Could not read old room events", error);
-                    callback.onError(error);
+                    callback.onError(errorMessage(error));
                 });
     }
 
@@ -577,15 +571,15 @@ public class CountdownStorage {
             String uid,
             ArrayList<CountdownEvent> events,
             int startIndex,
-            SyncCallback callback,
-            String marker
+            String marker,
+            SyncCallback callback
     ) {
         if (startIndex >= events.size()) {
             migrationPrefs.edit()
                     .putBoolean(marker, true)
                     .apply();
 
-            callback.onSuccess();
+            callback.onChanged();
             return;
         }
 
@@ -611,20 +605,19 @@ public class CountdownStorage {
                                 uid,
                                 events,
                                 endIndex,
-                                callback,
-                                marker
+                                marker,
+                                callback
                         )
                 )
                 .addOnFailureListener(error -> {
                     Log.e(TAG, "Could not copy old events", error);
-                    callback.onError(error);
+                    callback.onError(errorMessage(error));
                 });
     }
 
-    // --------------------------------------------------
-    // WIDGET SOURCE SELECTION
-    // The selected source is stored locally on this phone.
-    // --------------------------------------------------
+    // -----------------------------------------
+    // WIDGET SOURCE
+    // -----------------------------------------
 
     public void setWidgetSourceUid(String sourceUid) {
         eventPrefs.edit()
@@ -655,9 +648,9 @@ public class CountdownStorage {
         return getEventsForUser(sourceUid);
     }
 
-    // --------------------------------------------------
-    // STOP ALL FIRESTORE LISTENERS
-    // --------------------------------------------------
+    // -----------------------------------------
+    // STOP LISTENERS
+    // -----------------------------------------
 
     public void stopSync() {
         if (ownEventsListener != null) {
