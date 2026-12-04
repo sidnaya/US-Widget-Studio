@@ -31,11 +31,11 @@ jobs:
 
       - name: Rename APK
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk "app/build/outputs/apk/debug/Us 💕.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "app/build/outputs/apk/debug/Counter.apk"
 
       - name: Upload Us APK
         uses: actions/upload-artifact@v4
         with:
-          name: Us-Android-APK
+          name: Counter-Android-APK
           path: "app/build/outputs/apk/debug/Us 💕.apk"
           if-no-files-found: error
