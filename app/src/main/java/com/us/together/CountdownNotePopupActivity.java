@@ -37,7 +37,11 @@ public class CountdownNotePopupActivity extends Activity {
         setFinishOnTouchOutside(true);
 
         CountdownStorage storage = new CountdownStorage(this);
-        ArrayList<CountdownEvent> events = storage.getEvents();
+
+        // Get the events belonging to the phone selected
+        // as the home-screen widget source.
+        ArrayList<CountdownEvent> events =
+                storage.getWidgetEvents();
 
         CountdownEvent selectedEvent = null;
 
