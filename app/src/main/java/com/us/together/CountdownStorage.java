@@ -247,11 +247,44 @@ public class CountdownStorage {
     // START SYNC FOR THIS PHONE'S OWN EVENTS
     // --------------------------------------------------
 
-    public void startSync() {
-        startSync(null);
-    }
-
-    public void startSync(Runnable onChanged) {
+   public void startSync() {
+            startSync((Runnable) null);
+        }
+        
+        public void startSync(SyncCallback callback) {
+            ensureSignedIn(() -> {
+                String uid = getCurrentUid();
+        
+                if (uid == null) {
+                    return;
+                }
+        
+                migrateOldRoomEvents(uid, new SyncCallback() {
+                    @Override
+                    public void onSuccess() {
+                        listenToOwnEvents(uid, null);
+        
+                        if (callback != null) {
+                            callback.onSuccess();
+                        }
+                    }
+        
+                    @Override
+                    public void onError(Exception error) {
+                        Log.e(TAG, "Old event migration failed", error);
+        
+                        listenToOwnEvents(uid, null);
+        
+                        if (callback != null) {
+                            callback.onError(error);
+                        }
+                    }
+                });
+        
+            }, callback);
+        }
+        
+        public void startSync(Runnable onChanged) {
         ensureSignedIn(() -> {
             String uid = getCurrentUid();
 
