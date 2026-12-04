@@ -285,25 +285,41 @@ public class CountdownActivity extends Activity {
     }
 
     private void refreshEvents() {
-
+    
+        if (eventList == null) {
+            return;
+        }
+    
         eventList.removeAllViews();
-
-        ArrayList<CountdownEvent> events =
-                storage.getEvents();
-
+    
+        ArrayList<CountdownEvent> events = storage.getEvents();
+    
+        TextView debugText = makeText(
+                "Events loaded: " + events.size(),
+                13,
+                muted,
+                false
+        );
+    
+        eventList.addView(debugText);
+    
         if (events.isEmpty()) {
-
+    
             TextView empty = makeText(
                     "No countdowns yet. Add your first event!",
-                    14, muted, false);
-
-            empty.setPadding(dp(15), dp(25),
-                    dp(15), dp(25));
-
+                    14,
+                    muted,
+                    false
+            );
+    
+            empty.setPadding(
+                    dp(15), dp(25), dp(15), dp(25)
+            );
+    
             eventList.addView(empty);
             return;
         }
-
+    
         for (CountdownEvent event : events) {
             addEventCard(event);
         }
