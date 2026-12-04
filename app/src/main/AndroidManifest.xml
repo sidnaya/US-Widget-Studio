@@ -5,7 +5,7 @@
 
     <application
         android:allowBackup="true"
-        android:label="Us 💕"
+        android:label="Counter "
         android:icon="@mipmap/ic_launcher"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:usesCleartextTraffic="true">
