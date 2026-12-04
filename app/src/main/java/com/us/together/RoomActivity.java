@@ -3,14 +3,13 @@ package com.us.together;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.ClipData;
-import android.content.ClipboardManager;
-import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.text.InputFilter;
+import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
@@ -20,15 +19,16 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
+import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Map;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 public class RoomActivity extends Activity {
 
@@ -52,8 +52,13 @@ public class RoomActivity extends Activity {
     private static final String PREFS = "US_CONNECTION";
     private static final String ROOM_KEY = "room_id";
 
+    // 32 safe characters, excluding O, 0, I and 1.
     private static final String CODE_ALPHABET =
             "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+    private static final int CODE_LENGTH = 6;
+
+    private static final SecureRandom RANDOM = new SecureRandom();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -168,7 +173,7 @@ public class RoomActivity extends Activity {
         addSpace(card, 18);
 
         codeText = makeText(
-                "Your invitation code will appear here.",
+                "Your 6-character invitation code will appear here.",
                 15, brown, true);
 
         codeText.setGravity(Gravity.CENTER);
@@ -187,7 +192,6 @@ public class RoomActivity extends Activity {
                 new LinearLayout.LayoutParams(-1, dp(48)));
 
         shareButton.setOnClickListener(v -> shareCode());
-
         shareButton.setEnabled(false);
 
         root.addView(card);
@@ -231,15 +235,15 @@ public class RoomActivity extends Activity {
                 });
     }
 
+    // Generate exactly 6 random characters.
     private String generateRoomCode() {
 
-        SecureRandom random = new SecureRandom();
         StringBuilder code = new StringBuilder();
 
-        for (int i = 0; i < 32; i++) {
+        for (int i = 0; i < CODE_LENGTH; i++) {
             code.append(
                     CODE_ALPHABET.charAt(
-                            random.nextInt(CODE_ALPHABET.length())
+                            RANDOM.nextInt(CODE_ALPHABET.length())
                     )
             );
         }
@@ -251,7 +255,8 @@ public class RoomActivity extends Activity {
 
         if (auth.getCurrentUser() == null) {
             Toast.makeText(
-                    this, "Please wait for Firebase login.",
+                    this,
+                    "Please wait for Firebase login.",
                     Toast.LENGTH_SHORT
             ).show();
             return;
@@ -273,47 +278,72 @@ public class RoomActivity extends Activity {
         room.put("members", members);
         room.put("createdAt", FieldValue.serverTimestamp());
 
-        db.collection("rooms")
-                .document(roomId)
-                .set(room)
-                .addOnSuccessListener(result -> {
+        // Check for an existing code before creating the room.
+        db.runTransaction(transaction -> {
 
-                    saveRoom(roomId);
-                    showConnectedRoom(roomId, 1);
-                    setLoading(false);
-                })
-                .addOnFailureListener(error -> {
+            com.google.firebase.firestore.DocumentReference roomRef =
+                    db.collection("rooms").document(roomId);
 
-                    statusText.setText("Room creation failed.");
+            DocumentSnapshot existing = transaction.get(roomRef);
 
-                    Toast.makeText(
-                            this,
-                            error.getMessage(),
-                            Toast.LENGTH_LONG
-                    ).show();
+            if (existing.exists()) {
+                return false;
+            }
 
-                    setLoading(false);
-                });
+            transaction.set(roomRef, room);
+            return true;
+
+        }).addOnSuccessListener(created -> {
+
+            if (!created) {
+                // Very unlikely collision: generate another code.
+                createRoom();
+                return;
+            }
+
+            saveRoom(roomId);
+            showConnectedRoom(roomId, 1);
+            setLoading(false);
+
+        }).addOnFailureListener(error -> {
+
+            statusText.setText("Room creation failed.");
+
+            Toast.makeText(
+                    this,
+                    error.getMessage(),
+                    Toast.LENGTH_LONG
+            ).show();
+
+            setLoading(false);
+        });
     }
 
     private void showJoinDialog() {
 
         EditText input = new EditText(this);
         input.setSingleLine(true);
-        input.setHint("Enter 32-character invitation code");
+        input.setHint("Enter 6-character code");
         input.setTextColor(brown);
-        input.setTextSize(14);
+        input.setTextSize(18);
+        input.setInputType(
+                InputType.TYPE_CLASS_TEXT
+                        | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+        );
+        input.setFilters(new InputFilter[]{
+                new InputFilter.LengthFilter(CODE_LENGTH)
+        });
 
         new AlertDialog.Builder(this)
                 .setTitle("Join Private Room")
-                .setMessage("Enter the invitation code from the other phone.")
+                .setMessage("Enter the 6-character invitation code.")
                 .setView(input)
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Join", (dialog, which) -> {
 
                     String code = input.getText()
                             .toString()
-                            .replaceAll("[\\s-]", "")
+                            .trim()
                             .toUpperCase(Locale.US);
 
                     joinRoom(code);
@@ -325,16 +355,17 @@ public class RoomActivity extends Activity {
 
         if (auth.getCurrentUser() == null) {
             Toast.makeText(
-                    this, "Please wait for Firebase login.",
+                    this,
+                    "Please wait for Firebase login.",
                     Toast.LENGTH_SHORT
             ).show();
             return;
         }
 
-        if (roomId.length() != 32) {
+        if (roomId.length() != CODE_LENGTH) {
             Toast.makeText(
                     this,
-                    "Invalid invitation code.",
+                    "Code must contain exactly 6 characters.",
                     Toast.LENGTH_LONG
             ).show();
             return;
@@ -356,64 +387,73 @@ public class RoomActivity extends Activity {
 
         String uid = auth.getCurrentUser().getUid();
 
-        db.collection("rooms")
-                .document(roomId)
-                .get()
-                .addOnSuccessListener(document -> {
+        com.google.firebase.firestore.DocumentReference roomRef =
+                db.collection("rooms").document(roomId);
 
-                    if (!document.exists()) {
-                        showJoinError("Room not found. Check the code.");
-                        return;
-                    }
+        // Transaction prevents two people joining the last available
+        // place at the same time.
+        db.runTransaction(transaction -> {
 
-                    ArrayList<String> members =
-                            (ArrayList<String>) document.get("members");
+            DocumentSnapshot document = transaction.get(roomRef);
 
-                    if (members == null) {
-                        showJoinError("Invalid room information.");
-                        return;
-                    }
+            if (!document.exists()) {
+                return -1;
+            }
 
-                    if (members.contains(uid)) {
-                        saveRoom(roomId);
-                        showConnectedRoom(roomId, members.size());
-                        setLoading(false);
-                        return;
-                    }
+            List<String> existingMembers =
+                    (List<String>) document.get("members");
 
-                    if (members.size() >= 2) {
-                        showJoinError(
-                                "This room already has two members."
-                        );
-                        return;
-                    }
+            if (existingMembers == null) {
+                return -2;
+            }
 
-                    members.add(uid);
+            ArrayList<String> members =
+                    new ArrayList<>(existingMembers);
 
-                    db.collection("rooms")
-                            .document(roomId)
-                            .update("members", members)
-                            .addOnSuccessListener(result -> {
+            if (members.contains(uid)) {
+                return members.size();
+            }
 
-                                saveRoom(roomId);
-                                showConnectedRoom(roomId, 2);
-                                setLoading(false);
-                            })
-                            .addOnFailureListener(error -> {
+            if (members.size() >= 2) {
+                return -3;
+            }
 
-                                showJoinError(
-                                        "Could not join. The room may "
-                                        + "already be full."
-                                );
-                            });
-                })
-                .addOnFailureListener(error -> {
+            members.add(uid);
 
-                    showJoinError(
-                            "Could not check invitation. "
-                            + "Check your internet connection."
-                    );
-                });
+            transaction.update(roomRef, "members", members);
+
+            return members.size();
+
+        }).addOnSuccessListener(memberCount -> {
+
+            if (memberCount == -1) {
+                showJoinError("Room not found. Check the code.");
+                return;
+            }
+
+            if (memberCount == -2) {
+                showJoinError("Invalid room information.");
+                return;
+            }
+
+            if (memberCount == -3) {
+                showJoinError(
+                        "This room already has two members."
+                );
+                return;
+            }
+
+            saveRoom(roomId);
+            showConnectedRoom(roomId, memberCount);
+            setLoading(false);
+
+        }).addOnFailureListener(error -> {
+
+            showJoinError(
+                    "Could not join the room. "
+                            + error.getMessage()
+            );
+        });
     }
 
     private void showJoinError(String message) {
@@ -462,12 +502,14 @@ public class RoomActivity extends Activity {
                         return;
                     }
 
-                    ArrayList<String> members =
-                            (ArrayList<String>) document.get("members");
+                    List<String> members =
+                            (List<String>) document.get("members");
 
                     if (members == null || !members.contains(uid)) {
                         clearSavedRoom();
-                        statusText.setText("This phone is not a room member.");
+                        statusText.setText(
+                                "This phone is not a room member."
+                        );
                         setLoading(false);
                         return;
                     }
@@ -502,23 +544,30 @@ public class RoomActivity extends Activity {
         joinButton.setEnabled(false);
     }
 
-   private void shareCode() {
+    private void shareCode() {
+
         if (currentRoomId == null || currentRoomId.trim().isEmpty()) {
-            Toast.makeText(this, "No invitation code available", Toast.LENGTH_SHORT).show();
+            Toast.makeText(
+                    this,
+                    "No invitation code available",
+                    Toast.LENGTH_SHORT
+            ).show();
             return;
         }
-    
+
         Intent shareIntent = new Intent(Intent.ACTION_SEND);
         shareIntent.setType("text/plain");
-    
-        // Share ONLY the invitation code
-        shareIntent.putExtra(Intent.EXTRA_TEXT, currentRoomId.trim());
-    
+        shareIntent.putExtra(
+                Intent.EXTRA_TEXT,
+                currentRoomId.trim()
+        );
+
         startActivity(Intent.createChooser(
                 shareIntent,
                 "Share invitation code"
         ));
     }
+
     private void clearSavedRoom() {
 
         getSharedPreferences(PREFS, MODE_PRIVATE)
@@ -527,6 +576,7 @@ public class RoomActivity extends Activity {
                 .apply();
 
         currentRoomId = "";
+
         shareButton.setEnabled(false);
         createButton.setEnabled(true);
         joinButton.setEnabled(true);
@@ -534,7 +584,9 @@ public class RoomActivity extends Activity {
 
     private void setLoading(boolean loading) {
 
-        createButton.setEnabled(!loading);
-        joinButton.setEnabled(!loading);
+        boolean connected = !currentRoomId.isEmpty();
+
+        createButton.setEnabled(!loading && !connected);
+        joinButton.setEnabled(!loading && !connected);
     }
 }
