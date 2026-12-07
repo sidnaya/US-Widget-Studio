@@ -1,10 +1,13 @@
 
 package com.us.together;
 
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.util.Log;
 
+import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentSnapshot;
@@ -21,6 +24,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 public class CountdownStorage {
 
@@ -196,8 +200,84 @@ public class CountdownStorage {
                     .putString(cacheKey(uid), array.toString())
                     .apply();
 
+            // Refresh widget after local event data changes.
+            refreshWidget();
+
         } catch (Exception error) {
             Log.e(TAG, "Could not save events", error);
+        }
+    }
+
+    // -----------------------------------------
+    // REFRESH ALL HOME-SCREEN WIDGETS
+    // -----------------------------------------
+
+    public void refreshWidget() {
+        try {
+            AppWidgetManager manager =
+                    AppWidgetManager.getInstance(context);
+
+            ComponentName provider = new ComponentName(
+                    context,
+                    CountdownWidgetProvider.class
+            );
+
+            int[] widgetIds =
+                    manager.getAppWidgetIds(provider);
+
+            for (int widgetId : widgetIds) {
+                CountdownWidgetProvider.updateWidget(
+                        context,
+                        manager,
+                        widgetId
+                );
+            }
+
+        } catch (Exception error) {
+            Log.e(TAG, "Widget refresh failed", error);
+        }
+    }
+
+    // -----------------------------------------
+    // BACKGROUND FIREBASE SYNC FOR WIDGET
+    // -----------------------------------------
+
+    public boolean syncWidgetSourceBlocking() {
+        try {
+            if (auth.getCurrentUser() == null) {
+                Tasks.await(
+                        auth.signInAnonymously(),
+                        25,
+                        TimeUnit.SECONDS
+                );
+            }
+
+            String sourceUid = getWidgetSourceUid();
+
+            if (sourceUid == null || sourceUid.trim().isEmpty()) {
+                Log.e(TAG, "Widget source UID is missing");
+                return false;
+            }
+
+            QuerySnapshot snapshot = Tasks.await(
+                    db.collection("users")
+                            .document(sourceUid)
+                            .collection("events")
+                            .get(),
+                    25,
+                    TimeUnit.SECONDS
+            );
+
+            ArrayList<CountdownEvent> events =
+                    snapshotToEvents(snapshot);
+
+            saveEventsForUser(sourceUid, events);
+
+            return true;
+
+        } catch (Exception error) {
+            Log.e(TAG, "Background widget sync failed", error);
+            return false;
         }
     }
 
@@ -274,7 +354,6 @@ public class CountdownStorage {
                 public void onError(String message) {
                     Log.e(TAG, "Migration failed: " + message);
 
-                    // Continue syncing even if migration fails.
                     listenToOwnEvents(uid, callback);
                 }
             });
@@ -282,7 +361,6 @@ public class CountdownStorage {
         }, callback);
     }
 
-    // Compatibility overload for callers using Runnable.
     public void startSync(Runnable onChanged) {
         startSync(new SyncCallback() {
 
@@ -531,13 +609,11 @@ public class CountdownStorage {
                     LinkedHashMap<String, CountdownEvent> merged =
                             new LinkedHashMap<>();
 
-                    // Include old locally saved events.
                     for (CountdownEvent event :
                             readEvents(OLD_EVENTS_KEY)) {
                         merged.put(event.getId(), event);
                     }
 
-                    // Include old shared Firebase events.
                     for (DocumentSnapshot document :
                             snapshot.getDocuments()) {
 
@@ -623,6 +699,8 @@ public class CountdownStorage {
         eventPrefs.edit()
                 .putString(WIDGET_SOURCE_KEY, sourceUid)
                 .apply();
+
+        refreshWidget();
     }
 
     public String getWidgetSourceUid() {
