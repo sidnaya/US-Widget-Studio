@@ -15,10 +15,21 @@ import java.util.ArrayList;
 public class CountdownWidgetProvider extends AppWidgetProvider {
 
     @Override
+    public void onEnabled(Context context) {
+        super.onEnabled(context);
+
+        // Start automatic background syncing when the first widget is added.
+        WidgetSyncWorker.schedule(context);
+    }
+
+    @Override
     public void onUpdate(
             Context context,
             AppWidgetManager manager,
             int[] appWidgetIds) {
+
+        // Make sure background syncing is scheduled.
+        WidgetSyncWorker.schedule(context);
 
         for (int widgetId : appWidgetIds) {
             updateWidget(context, manager, widgetId);
@@ -37,9 +48,7 @@ public class CountdownWidgetProvider extends AppWidgetProvider {
 
         CountdownStorage storage = new CountdownStorage(context);
 
-        // Read events from the phone selected as widget source.
-        ArrayList<CountdownEvent> events =
-                storage.getWidgetEvents();
+        ArrayList<CountdownEvent> events = storage.getWidgetEvents();
 
         CountdownEvent selectedEvent = null;
 
@@ -51,7 +60,6 @@ public class CountdownWidgetProvider extends AppWidgetProvider {
         }
 
         if (selectedEvent == null) {
-
             views.setTextViewText(
                     R.id.countdown_title,
                     "No Event Selected"
@@ -63,7 +71,6 @@ public class CountdownWidgetProvider extends AppWidgetProvider {
             );
 
         } else {
-
             views.setTextViewText(
                     R.id.countdown_title,
                     selectedEvent.getTitle()
@@ -75,23 +82,22 @@ public class CountdownWidgetProvider extends AppWidgetProvider {
             );
         }
 
-        // Tapping the widget opens the note popup.
         Intent intent = new Intent(
                 context,
                 CountdownNotePopupActivity.class
         );
 
         intent.setFlags(
-                Intent.FLAG_ACTIVITY_NEW_TASK
-                        | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                Intent.FLAG_ACTIVITY_NEW_TASK |
+                Intent.FLAG_ACTIVITY_CLEAR_TOP
         );
 
         PendingIntent pendingIntent = PendingIntent.getActivity(
                 context,
                 widgetId,
                 intent,
-                PendingIntent.FLAG_UPDATE_CURRENT
-                        | PendingIntent.FLAG_IMMUTABLE
+                PendingIntent.FLAG_UPDATE_CURRENT |
+                PendingIntent.FLAG_IMMUTABLE
         );
 
         views.setOnClickPendingIntent(
@@ -109,21 +115,10 @@ public class CountdownWidgetProvider extends AppWidgetProvider {
 
             long days = ChronoUnit.DAYS.between(today, eventDate);
 
-            if (days > 1) {
-                return days + " days left";
-            }
-
-            if (days == 1) {
-                return "1 day left";
-            }
-
-            if (days == 0) {
-                return "Today!";
-            }
-
-            if (days == -1) {
-                return "1 day ago";
-            }
+            if (days > 1) return days + " days left";
+            if (days == 1) return "1 day left";
+            if (days == 0) return "Today!";
+            if (days == -1) return "1 day ago";
 
             return Math.abs(days) + " days ago";
 
