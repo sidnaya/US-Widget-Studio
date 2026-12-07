@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider
-    android:label="Counter Countdown"
     xmlns:android="http://schemas.android.com/apk/res/android"
+    android:label="Counter Countdown"
     android:minWidth="110dp"
     android:minHeight="65dp"
     android:targetCellWidth="2"
     android:targetCellHeight="1"
-    android:updatePeriodMillis="0"
+    android:updatePeriodMillis="86400000"
     android:initialLayout="@layout/widget_countdown"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"
