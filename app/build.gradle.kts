@@ -47,6 +47,7 @@ dependencies {
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
     implementation("androidx.work:work-runtime:2.10.1")
+    implementation("com.google.guava:guava:33.3.1-android")
 }
 
 kapt {
